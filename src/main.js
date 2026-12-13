@@ -1,3 +1,4 @@
+import { installXR } from './pico.mjs';
 import * as T from 'three'
 import {diagnostics} from './diagnostics.js'
 import {views,ground,wet} from './plan.js'
@@ -197,10 +198,21 @@ if(testing)window.garden={
  get frames(){return frames},
  status:()=>({mode,frames,fps,position:player.toArray(),camera:camera.position.toArray(),view:control.view,lit:[...lit],friends:[...friends],guide:guide?.index,release:released,map:!$('atlas').hidden,silent,hdr:render.hdr.state,calls:render.renderer.info.render.calls,triangles:render.renderer.info.render.triangles,lamps:spots.length}),
  teleport(...p){control.clear();control.place(...p,true)},views:views.map((_,i)=>marker(i).toArray())}
+let stopIndex=-1,ascend=true
+const vr=installXR(T,render.renderer,scene,camera,{
+  title: '游园 · 灯影|Lantern garden', sides: 6, colors: ['#311e29', '#e7a057', '#ffe7b2'],
+    icon: 'M-14 -33 H14 M-14 24 H14 M0 -33 C-43 -29 -43 20 0 24 C43 20 43 -29 0 -33 M0 -33 Q-23 -8 0 24 Q23 -8 0 -33 M0 24 V40',
+  hint:'右捏漫游 · 左捏升降 · 握把下降|Pinch R to roam · L change height · Grip to descend',
+  enter(){if(mode==='title')enter(false);mode='play';$('pause').hidden=$('atlas').hidden=true;control.clear();sound()},
+  release:()=>control.clear(),
+  actions:[['下一景|Next stop',()=>{stopIndex=(stopIndex+1)%views.length;control.place(...marker(stopIndex).toArray(),true)}],
+    ['升降换向|Up / down',()=>{ascend=!ascend}],['引路|Guide',()=>releaseGuide()]],
+})
 function tick(now){
+ if(vr.active&&!vr.begin(now))return
  const dt=Math.max(0,Math.min(.08,(now-last)*.001));last=now
  if(mode==='paused'&&now-lastPausePaint<150){
-  requestAnimationFrame(tick);return
+  return
  }
  lastPausePaint=now
  let scale=1
@@ -208,7 +220,7 @@ function tick(now){
   t+=dt
   if(active()){
    if(!fixed){
-    if($('atlas').hidden)control.move(dt,t)
+    if($('atlas').hidden)control.move(dt,t,vr.active?vr:null,ascend)
     scale=control.cameraFollow(dt)
    }
    if(guide){guide.age+=dt;if(guide.age>75)guide=null}
@@ -229,10 +241,9 @@ function tick(now){
  }else if(confirmUntil&&now>confirmUntil){
   $('reset').textContent='重新开始';confirmUntil=0
  }
- render.render(t);if(monitor)monitor(now)
+ if(vr.active)vr.draw();else render.render(t);if(monitor)monitor(now)
  if(!frames){$('loading').style.opacity='0';setTimeout(()=>$('loading').hidden=true,850);windowStart=now}
  frames++;since++
  if(now-windowStart>500){fps=+(1000*since/(now-windowStart)).toFixed(1);since=0;windowStart=now}
- requestAnimationFrame(tick)
 }
-requestAnimationFrame(tick)
+render.renderer.setAnimationLoop(tick)

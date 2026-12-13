@@ -13,7 +13,7 @@ const director={name:'film',transform(code,id){
   .replace('t-lastReflection>.021','t-lastReflection>.015')
   .replace('draw(post,null)','')
   .replace('return {render,hdr,resize,','return {colorFrame:post.uniforms.image,glowFrame:post.uniforms.soft,render,hdr,resize,')
- if(id.endsWith('/src/main.js'))return code.slice(0,code.lastIndexOf('requestAnimationFrame(tick)'))+`
+ if(id.endsWith('/src/main.js'))return code.slice(0,code.lastIndexOf('render.renderer.setAnimationLoop(tick)'))+`
 import {direct} from '../tools/film.js'
 direct({scene,player,render,camera,life,sky,plants,lights,lit,friends,finish,map,createAudio,views,ctx})
 `

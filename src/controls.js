@@ -39,11 +39,12 @@ export function controls(ctx,decks,camera,settings,saveData,active,pause,testing
  },{passive:false})
  addEventListener('keyup',e=>key.delete(e.code))
  const collide=(x,h,z,r=.26)=>blocks.some(b=>x>b.x1-r&&x<b.x2+r&&z>b.z1-r&&z<b.z2+r&&h>b.y1-.32&&h<b.y2+.37)
- function move(dt,t){
+ function move(dt,t,vr,ascend){
   const k=c=>+key.has(c)
   turn((k('ArrowRight')-k('ArrowLeft'))*dt*1.69*settings.sense,(k('ArrowDown')-k('ArrowUp'))*dt*1.33*settings.sense)
   actualYaw=lerp(actualYaw,view.yaw,1-Math.exp(-24*dt));actualPitch=lerp(actualPitch,view.pitch,1-Math.exp(-24*dt))
-  const fw=k('KeyW')-k('KeyS'),right=k('KeyD')-k('KeyA'),up=k('Space')-k('KeyC')
+  const fw=vr?vr.y:k('KeyW')-k('KeyS'),right=vr?vr.x:k('KeyD')-k('KeyA')
+  const up=vr?(vr.grip?-1:vr.action?(ascend?1:-1):0):k('Space')-k('KeyC')
   const speed=(key.has('ShiftLeft')||key.has('ShiftRight'))?8.05:3.65
   const a=speed/Math.max(1,Math.hypot(fw,right)),s=Math.sin(actualYaw),c=Math.cos(actualYaw),u=1-Math.exp(-11*dt)
   velocity.x=lerp(velocity.x,(fw*s+right*c)*a,u)
